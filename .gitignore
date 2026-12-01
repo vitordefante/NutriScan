@@ -35,3 +35,6 @@ api/data/*.local.json
 api/data/ocr/
 api/data/fotos/
 api/data/revisao/
+
+# Pôster do Demo Day (tem dados pessoais do autor)
+poster/
