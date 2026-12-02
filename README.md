@@ -19,25 +19,23 @@ Quando o produto não está nas bases abertas, o usuário **fotografa o rótulo*
 
 ## Telas
 
-<table>
-  <tr>
-    <td align="center" width="33%"><img src="docs/imagens/01-resultado.png" alt="Resultado do produto com a nota em barra de HP" /><br /><sub><b>Resultado</b> · nota de 0 a 100 em barra de HP</sub></td>
-    <td align="center" width="33%"><img src="docs/imagens/02-analise.png" alt="Detalhes da análise: tabela nutricional, lupa da ANVISA, NOVA e Nutri-Score" /><br /><sub><b>Análise</b> · lupa ANVISA, NOVA e Nutri-Score</sub></td>
-    <td align="center" width="33%"><img src="docs/imagens/03-por-que.png" alt="Tela Por que essa nota, com cada desconto e sua fonte" /><br /><sub><b>Por que essa nota?</b> · cada desconto com a fonte</sub></td>
-  </tr>
-  <tr>
-    <td align="center"><img src="docs/imagens/04-alternativas.png" alt="Alertas de aditivos e alternativas melhores da mesma categoria" /><br /><sub><b>Alternativas</b> · mesma categoria, nota maior</sub></td>
-    <td align="center"><img src="docs/imagens/05-cosmetico.png" alt="Resultado de um cosmético analisado pela lista de ingredientes" /><br /><sub><b>Cosméticos</b> · análise da lista INCI</sub></td>
-    <td align="center"><img src="docs/imagens/06-foto-rotulo.png" alt="Produto não encontrado, com o botão para fotografar o rótulo" /><br /><sub><b>Foto do rótulo</b> · quando o produto não está na base</sub></td>
-  </tr>
-  <tr>
-    <td align="center"><img src="docs/imagens/07-mapa.png" alt="Mapa de produtores locais com filtro por categoria" /><br /><sub><b>Mapa</b> · produtores locais por categoria</sub></td>
-    <td align="center"><img src="docs/imagens/08-produtor.png" alt="Detalhe de um produtor com contato e local de venda" /><br /><sub><b>Produtor</b> · contato, o que vende e onde comprar</sub></td>
-    <td align="center"><img src="docs/imagens/09-historico.png" alt="Histórico de produtos escaneados" /><br /><sub><b>Histórico</b> · scans e log de consumo</sub></td>
-  </tr>
-</table>
+<p align="center">
+  <img src="docs/imagens/01-resultado.png" alt="Resultado do produto com a nota em barra de HP" width="32%" />
+  <img src="docs/imagens/02-analise.png" alt="Detalhes da análise: tabela nutricional, lupa da ANVISA, NOVA e Nutri-Score" width="32%" />
+  <img src="docs/imagens/03-por-que.png" alt="Tela Por que essa nota, com cada desconto e sua fonte" width="32%" />
+</p>
 
-<sub>Os produtores das capturas são fictícios (dados de exemplo).</sub>
+<p align="center">
+  <img src="docs/imagens/04-alternativas.png" alt="Alertas de aditivos e alternativas melhores da mesma categoria" width="32%" />
+  <img src="docs/imagens/05-cosmetico.png" alt="Resultado de um cosmético analisado pela lista de ingredientes" width="32%" />
+  <img src="docs/imagens/06-foto-rotulo.png" alt="Produto não encontrado, com o botão para fotografar o rótulo" width="32%" />
+</p>
+
+<p align="center">
+  <img src="docs/imagens/07-mapa.png" alt="Mapa de produtores locais com filtro por categoria" width="32%" />
+  <img src="docs/imagens/08-produtor.png" alt="Detalhe de um produtor com contato e local de venda" width="32%" />
+  <img src="docs/imagens/09-historico.png" alt="Histórico de produtos escaneados" width="32%" />
+</p>
 
 ---
 
