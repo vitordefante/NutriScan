@@ -1,8 +1,10 @@
 import { defineConfig } from 'drizzle-kit';
 
 // Carrega o .env local quando existir (em produção as variáveis vêm do provedor).
+// `ARQUIVO_ENV=.env.producao` troca o arquivo: é assim que `npm run producao:migrate` aplica as
+// migrações no banco de produção a partir do Mac.
 try {
-  process.loadEnvFile();
+  process.loadEnvFile(process.env.ARQUIVO_ENV ?? '.env');
 } catch {
   // sem .env: segue com as variáveis do ambiente
 }

@@ -1,8 +1,7 @@
 import type { Producer, ProducerCategory, ProducerPlace } from '@nutriscan/shared';
-import Constants from 'expo-constants';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { FlatList, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import MapView, { Marker } from 'react-native-maps';
 
 import { CartaoProdutor } from '@/components/produtores/cartao-produtor';
@@ -15,6 +14,7 @@ import { Texto } from '@/components/ui/texto';
 import { useProdutores } from '@/hooks/use-produtores';
 import { CATEGORIAS, NOME_CATEGORIA, TIPO_LOCAL } from '@/lib/categorias-produtor';
 import { distanciaKm, pedirLocalizacao, useLocalizacao } from '@/lib/localizacao';
+import { REGIAO_INICIAL, TEM_MAPA } from '@/lib/mapa';
 import { chaveDoPonto, ordenarPorDistancia } from '@/lib/produtores';
 import { cores, espaco, fontes } from '@/theme/tokens';
 
@@ -47,14 +47,10 @@ function pontosDoMapa(lista: readonly Producer[]): Ponto[] {
 /** Se o usuário está a mais que isso do produtor mais perto, o mapa enquadra só os produtores. */
 const RAIO_ENQUADRAR_KM = 60;
 
-/** Aba Mapa: produtores rurais, filtro por categoria e a lista (mais perto primeiro). */
 /**
- * No iOS o mapa é o Apple Maps. No Android é o Google Maps, que fecha o app se o build não tiver
- * a chave (android.config.googleMaps.apiKey): sem ela, a tela mostra só a lista.
+ * Aba Mapa: produtores rurais, filtro por categoria e a lista (mais perto primeiro). No Android
+ * sem a chave do Google Maps (ver `TEM_MAPA`) fica só a lista.
  */
-const TEM_MAPA =
-  Platform.OS === 'ios' || Boolean(Constants.expoConfig?.android?.config?.googleMaps?.apiKey);
-
 export default function TelaMapa() {
   const { estado, tentarDeNovo } = useProdutores();
   const localizacao = useLocalizacao();
@@ -139,12 +135,7 @@ export default function TelaMapa() {
             style={StyleSheet.absoluteFill}
             // Região inicial: Jaraguá do Sul, até os produtores carregarem (depois o mapa
             // enquadra os pinos).
-            initialRegion={{
-              latitude: -26.4853,
-              longitude: -49.0714,
-              latitudeDelta: 0.3,
-              longitudeDelta: 0.3,
-            }}
+            initialRegion={REGIAO_INICIAL}
             showsUserLocation={posicao !== null}
             showsPointsOfInterests={false}
             toolbarEnabled={false}

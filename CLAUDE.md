@@ -62,6 +62,8 @@ npm run dev:app      # Expo (Metro)
 npm test             # testes da API (Vitest)
 npm run typecheck    # tsc em todos os pacotes
 npm run format       # Prettier
+npm run producao:pedidos   # aprova/recusa pedidos do mapa no banco de produção (api/.env.producao)
+npm run producao:migrate   # migrações no banco de produção
 ```
 
 - `api/.env` é criado a partir de `api/.env.example` (não vai para o Git).

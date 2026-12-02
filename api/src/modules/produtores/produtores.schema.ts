@@ -199,13 +199,21 @@ export function itensDoArquivo(
 }
 
 /** Corpo de POST /produtores/pedidos. */
-export const pedidoSchema = z.object({
-  nome: texto(120),
-  categorias: z.array(z.enum(CATEGORIAS)).min(1).max(CATEGORIAS.length),
-  produtos: texto(300),
-  local: texto(300),
-  whatsapp,
-  instagram: instagram.optional(),
-  mensagem: texto(500).optional(),
-  autorizaPublicar: z.literal(true),
-}) satisfies z.ZodType<ProducerRequest, unknown>;
+export const pedidoSchema = z
+  .object({
+    nome: texto(120),
+    categorias: z.array(z.enum(CATEGORIAS)).min(1).max(CATEGORIAS.length),
+    produtos: texto(300),
+    /** O pino marcado no mapa do formulário (sem endereço nem horário: o autor completa). */
+    localVenda: localSchema.omit({ endereco: true, horario: true }).optional(),
+    /** Versões antigas do app mandam só o texto. */
+    local: texto(300).optional(),
+    whatsapp,
+    instagram: instagram.optional(),
+    mensagem: texto(500).optional(),
+    autorizaPublicar: z.literal(true),
+  })
+  .refine((p) => p.localVenda || p.local, {
+    message: 'Informe onde vende',
+    path: ['localVenda'],
+  }) satisfies z.ZodType<ProducerRequest, unknown>;

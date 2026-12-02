@@ -12,6 +12,7 @@ import {
   propostasItem,
 } from '../../db/schema.js';
 import { comCatalogo, type LinhaItem, paraItemPublico } from './catalogo.js';
+import { idDoProdutor, produtorDoPedido } from './pedidos.js';
 
 /** O que as rotas usam. */
 export type RepositorioProdutores = {
@@ -24,6 +25,9 @@ export type RepositorioProdutores = {
 };
 
 export type Pedido = { id: string; dados: ProducerRequest; status: string; criadoEm: Date };
+
+export type ResultadoAprovacao =
+  { ok: true; produtor: Producer } | { ok: false; motivo: 'nao_encontrado' | 'sem_local' };
 
 /** O que os scripts do autor usam (importar, aprovar e recusar pedidos). */
 export type AdminProdutores = {
@@ -39,9 +43,16 @@ export type AdminProdutores = {
     catalogos?: ReadonlyMap<string, readonly ProducerItem[]>,
   ) => Promise<{ ignorados: string[] }>;
   pedidosPendentes: () => Promise<Pedido[]>;
-  /** false se o pedido não existe. */
-  aprovarPedido: (id: string) => Promise<boolean>;
+  /**
+   * Cria o produtor a partir do pedido pendente (ver `produtorDoPedido`) e marca o pedido como
+   * aprovado, na mesma transação.
+   */
+  aprovarPedido: (id: string) => Promise<ResultadoAprovacao>;
   recusarPedido: (id: string) => Promise<boolean>;
+  /** Produtores criados por pedido (os do arquivo saem pelo arquivo). */
+  produtoresDePedido: () => Promise<{ id: string; nome: string }[]>;
+  /** Tira do mapa um produtor criado por pedido; `do_arquivo` = esse sai pelo arquivo local. */
+  removerProdutor: (id: string) => Promise<'removido' | 'do_arquivo' | 'nao_encontrado'>;
 };
 
 // Os dados vêm do script de importação, que já validou cada produtor.
@@ -116,17 +127,20 @@ export function criarRepositorioProdutoresPg(
             .onConflictDoUpdate({ target: fotosProdutor.id, set: { publica: true } });
         }
 
+        // Quem veio de um pedido aprovado não está no arquivo e fica como está.
         const ids = lista.map((p) => p.id);
-        await (ids.length > 0
-          ? tx.delete(produtores).where(notInArray(produtores.id, ids))
-          : tx.delete(produtores));
+        const doArquivo = eq(produtores.origem, 'arquivo');
+        await tx
+          .delete(produtores)
+          .where(ids.length > 0 ? and(doArquivo, notInArray(produtores.id, ids)) : doArquivo);
         for (const p of lista) {
+          // Mesmo id de um produtor de pedido: o arquivo passa a valer para ele.
           await tx
             .insert(produtores)
-            .values({ id: p.id, dados: p, atualizadoEm: agora })
+            .values({ id: p.id, dados: p, origem: 'arquivo', atualizadoEm: agora })
             .onConflictDoUpdate({
               target: produtores.id,
-              set: { dados: p, atualizadoEm: agora },
+              set: { dados: p, origem: 'arquivo', atualizadoEm: agora },
             });
         }
 
@@ -183,13 +197,55 @@ export function criarRepositorioProdutoresPg(
     },
 
     async aprovarPedido(id) {
-      if (!ehUuid(id)) return false;
-      const r = await db
-        .update(pedidosProdutor)
-        .set({ status: 'aprovado' })
-        .where(eq(pedidosProdutor.id, id))
-        .returning({ id: pedidosProdutor.id });
-      return r.length > 0;
+      if (!ehUuid(id)) return { ok: false, motivo: 'nao_encontrado' };
+      return db.transaction(async (tx): Promise<ResultadoAprovacao> => {
+        const [pedido] = await tx
+          .select()
+          .from(pedidosProdutor)
+          .where(and(eq(pedidosProdutor.id, id), eq(pedidosProdutor.status, 'pendente')))
+          .for('update');
+        if (!pedido) return { ok: false, motivo: 'nao_encontrado' };
+
+        const existentes = new Set(
+          (await tx.select({ id: produtores.id }).from(produtores)).map((p) => p.id),
+        );
+        const dados = pedido.dados as ProducerRequest;
+        const produtor = produtorDoPedido(
+          dados,
+          idDoProdutor(dados.nome, existentes),
+          pedido.criadoEm,
+        );
+        if (!produtor) return { ok: false, motivo: 'sem_local' };
+
+        await tx
+          .insert(produtores)
+          .values({ id: produtor.id, dados: produtor, origem: 'pedido', atualizadoEm: new Date() });
+        await tx
+          .update(pedidosProdutor)
+          .set({ status: 'aprovado' })
+          .where(eq(pedidosProdutor.id, id));
+        return { ok: true, produtor };
+      });
+    },
+
+    async produtoresDePedido() {
+      const linhas = await db
+        .select({ id: produtores.id, dados: produtores.dados })
+        .from(produtores)
+        .where(eq(produtores.origem, 'pedido'));
+      return linhas.map((l) => ({ id: l.id, nome: comoProdutor(l.dados).nome }));
+    },
+
+    async removerProdutor(id) {
+      const [linha] = await db
+        .select({ origem: produtores.origem })
+        .from(produtores)
+        .where(eq(produtores.id, id));
+      if (!linha) return 'nao_encontrado';
+      if (linha.origem !== 'pedido') return 'do_arquivo';
+      // Catálogo, propostas e conta do produtor saem junto (on delete cascade).
+      await db.delete(produtores).where(eq(produtores.id, id));
+      return 'removido';
     },
 
     async recusarPedido(id) {

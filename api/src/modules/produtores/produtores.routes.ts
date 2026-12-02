@@ -22,6 +22,7 @@ const CAMPOS_DO_PEDIDO: Record<string, string> = {
   nome: 'o nome',
   categorias: 'ao menos uma categoria',
   produtos: 'o que vende (até 300 caracteres)',
+  localVenda: 'onde vende (tipo de local, cidade e o ponto no mapa)',
   local: 'onde vende (até 300 caracteres)',
   whatsapp: 'o WhatsApp com DDD, ex.: (47) 99999-9999',
   instagram: 'o Instagram (só o nome do perfil, ex.: @sitioboavista)',
