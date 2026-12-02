@@ -1,7 +1,8 @@
 import type { Producer, ProducerCategory, ProducerPlace } from '@nutriscan/shared';
+import Constants from 'expo-constants';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { FlatList, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import MapView, { Marker } from 'react-native-maps';
 
 import { CartaoProdutor } from '@/components/produtores/cartao-produtor';
@@ -47,6 +48,13 @@ function pontosDoMapa(lista: readonly Producer[]): Ponto[] {
 const RAIO_ENQUADRAR_KM = 60;
 
 /** Aba Mapa: produtores rurais, filtro por categoria e a lista (mais perto primeiro). */
+/**
+ * No iOS o mapa é o Apple Maps. No Android é o Google Maps, que fecha o app se o build não tiver
+ * a chave (android.config.googleMaps.apiKey): sem ela, a tela mostra só a lista.
+ */
+const TEM_MAPA =
+  Platform.OS === 'ios' || Boolean(Constants.expoConfig?.android?.config?.googleMaps?.apiKey);
+
 export default function TelaMapa() {
   const { estado, tentarDeNovo } = useProdutores();
   const localizacao = useLocalizacao();
@@ -123,45 +131,47 @@ export default function TelaMapa() {
           setSelecionado(null);
         }}
       />
-      <View style={[estilos.mapa, { height: Math.round(height * 0.36) }]}>
-        <MapView
-          ref={mapa}
-          onMapReady={() => setMapaPronto(true)}
-          style={StyleSheet.absoluteFill}
-          // Região inicial: Jaraguá do Sul, até os produtores carregarem (depois o mapa
-          // enquadra os pinos).
-          initialRegion={{
-            latitude: -26.4853,
-            longitude: -49.0714,
-            latitudeDelta: 0.3,
-            longitudeDelta: 0.3,
-          }}
-          showsUserLocation={posicao !== null}
-          showsPointsOfInterests={false}
-          toolbarEnabled={false}
-          onPress={(e) => {
-            // Toque no mapa (fora de um pino) volta para a lista completa.
-            if (e.nativeEvent.action !== 'marker-press') setSelecionado(null);
-          }}
-        >
-          {pontos.map((p) => (
-            <Marker
-              key={`${p.chave}:${p.chave === selecionado}`}
-              identifier={p.chave}
-              coordinate={{ latitude: p.local.latitude, longitude: p.local.longitude }}
-              onPress={() => setSelecionado(p.chave)}
-              tracksViewChanges={false}
-              accessibilityLabel={`${p.local.nome ?? TIPO_LOCAL[p.local.tipo]}: ${p.produtores.map((x) => x.produtor.nome).join(', ')}`}
-            >
-              <PinoMapa
-                categoria={filtro ?? p.produtores[0]!.produtor.categorias[0]!}
-                quantos={p.produtores.length}
-                selecionado={p.chave === selecionado}
-              />
-            </Marker>
-          ))}
-        </MapView>
-      </View>
+      {TEM_MAPA && (
+        <View style={[estilos.mapa, { height: Math.round(height * 0.36) }]}>
+          <MapView
+            ref={mapa}
+            onMapReady={() => setMapaPronto(true)}
+            style={StyleSheet.absoluteFill}
+            // Região inicial: Jaraguá do Sul, até os produtores carregarem (depois o mapa
+            // enquadra os pinos).
+            initialRegion={{
+              latitude: -26.4853,
+              longitude: -49.0714,
+              latitudeDelta: 0.3,
+              longitudeDelta: 0.3,
+            }}
+            showsUserLocation={posicao !== null}
+            showsPointsOfInterests={false}
+            toolbarEnabled={false}
+            onPress={(e) => {
+              // Toque no mapa (fora de um pino) volta para a lista completa.
+              if (e.nativeEvent.action !== 'marker-press') setSelecionado(null);
+            }}
+          >
+            {pontos.map((p) => (
+              <Marker
+                key={`${p.chave}:${p.chave === selecionado}`}
+                identifier={p.chave}
+                coordinate={{ latitude: p.local.latitude, longitude: p.local.longitude }}
+                onPress={() => setSelecionado(p.chave)}
+                tracksViewChanges={false}
+                accessibilityLabel={`${p.local.nome ?? TIPO_LOCAL[p.local.tipo]}: ${p.produtores.map((x) => x.produtor.nome).join(', ')}`}
+              >
+                <PinoMapa
+                  categoria={filtro ?? p.produtores[0]!.produtor.categorias[0]!}
+                  quantos={p.produtores.length}
+                  selecionado={p.chave === selecionado}
+                />
+              </Marker>
+            ))}
+          </MapView>
+        </View>
+      )}
 
       <FlatList
         data={estado.status === 'pronto' ? linhas : []}
