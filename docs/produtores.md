@@ -243,15 +243,47 @@ do campo de contato.
 
 ## Pedidos do formulário
 
-O formulário do app grava um pedido **pendente**. Nada aparece no mapa sem aprovação.
+O formulário "Quero aparecer no mapa" grava um pedido **pendente** com tudo o que o produtor
+precisa para entrar no mapa: nome, categorias, produtos, contato e o **local de venda marcado
+no mapa** (tipo, nome, cidade, posição e se quer posição aproximada). Nada aparece no mapa sem
+aprovação, e aprovar não exige editar arquivo:
 
-- `npm run produtores:pedidos` — lista os pendentes.
-- Para aprovar: confira (visita ou contato), acrescente o produtor no `produtores.local.json`,
-  rode a importação e marque o pedido: `npm run produtores:pedidos -- aprovar <id>`.
-- Para recusar: `npm run produtores:pedidos -- recusar <id>` (o pedido é apagado).
+```bash
+npm run producao:pedidos      # banco de produção (usa o api/.env.producao)
+npm run produtores:pedidos    # banco local (api/.env)
+```
+
+O comando mostra um pedido por vez, com o link do ponto no Apple Maps, e pergunta:
+**[a]provar**, **[r]ecusar** ou **[p]ular**.
+
+- **Aprovar** cria o produtor no banco com os dados do pedido (id gerado do nome, posição
+  aproximada arredondada, a mensagem do formulário não é publicada) e marca o pedido como
+  aprovado. Ele aparece no app na hora.
+- **Recusar** apaga o pedido.
+- Antes de aprovar, confira (visita ou WhatsApp) e confirme a autorização com o produtor.
+
+Também dá para usar sem as perguntas: `-- listar`, `-- aprovar <id>`, `-- recusar <id>`.
+
+Produtores criados por pedido não estão no `produtores.local.json`: a importação do arquivo
+**não mexe** neles (o banco guarda a origem de cada produtor). Para enriquecer um deles com
+fotos, catálogo ou descrição, copie-o para o arquivo com o **mesmo id**: a partir da próxima
+importação, vale o arquivo. Pedidos antigos (de versões do app sem o mapa no formulário) não
+têm posição e não dá para aprovar pelo comando: peça para o produtor reenviar.
 
 ## Sair do mapa
 
-Se um produtor pedir para sair: apague o bloco dele do `produtores.local.json` e rode a
-importação de novo (as fotos dele saem do banco junto; apague também a pasta em
-`api/data/fotos/`).
+- **Veio de pedido:** `npm run producao:pedidos -- remover` lista esses produtores;
+  `npm run producao:pedidos -- remover <id>` tira do mapa.
+- **Veio do arquivo:** apague o bloco dele do `produtores.local.json` e rode a importação de
+  novo (`npm run producao:importar` em produção). As fotos dele saem do banco junto; apague
+  também a pasta em `api/data/fotos/`.
+
+## Produção
+
+Os comandos `producao:*` fazem o mesmo que os locais, mas no banco do Neon, lendo o
+`api/.env.producao`:
+
+- `npm run producao:migrate` — aplica as migrações (antes de publicar código que muda o
+  banco).
+- `npm run producao:pedidos` — pedidos do formulário.
+- `npm run producao:importar` — importa o `produtores.local.json`.

@@ -1,7 +1,9 @@
-import type { ProducerCategory } from '@nutriscan/shared';
+import type { ProducerCategory, ProducerPlace } from '@nutriscan/shared';
 import { router } from 'expo-router';
+import type { ReactNode } from 'react';
 import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
+import { EscolherLocal } from '@/components/produtores/escolher-local';
 import { Aviso } from '@/components/ui/aviso';
 import { Botao } from '@/components/ui/botao';
 import { CabecalhoTela } from '@/components/ui/cabecalho-tela';
@@ -10,7 +12,7 @@ import { IconePixel } from '@/components/ui/icone-pixel';
 import { Tela } from '@/components/ui/tela';
 import { Texto } from '@/components/ui/texto';
 import { usePedidoProdutor } from '@/hooks/use-pedido-produtor';
-import { CATEGORIAS, NOME_CATEGORIA } from '@/lib/categorias-produtor';
+import { CATEGORIAS, NOME_CATEGORIA, TIPO_LOCAL } from '@/lib/categorias-produtor';
 import { cores, espaco, fontes } from '@/theme/tokens';
 
 /** "Quero aparecer no mapa": pedido do produtor, conferido pelo autor antes de publicar. */
@@ -86,13 +88,8 @@ function Formulario({ f }: { f: ReturnType<typeof usePedidoProdutor> }) {
         onChangeText={f.set.setProdutos}
         maxLength={300}
       />
-      <CampoTexto
-        rotulo="Onde vende (feira, loja, na propriedade) e cidade"
-        placeholder="Ex.: Feira do bairro, Jaraguá do Sul"
-        value={f.campos.local}
-        onChangeText={f.set.setLocal}
-        maxLength={300}
-      />
+      <OndeVende f={f} />
+
       <CampoTexto
         rotulo="WhatsApp com DDD"
         placeholder="(47) 99999-9999"
@@ -122,20 +119,10 @@ function Formulario({ f }: { f: ReturnType<typeof usePedidoProdutor> }) {
         style={{ height: 96, paddingTop: 12, textAlignVertical: 'top' }}
       />
 
-      <Pressable
-        onPress={() => f.setAutoriza(!f.autoriza)}
-        accessibilityRole="checkbox"
-        accessibilityState={{ checked: f.autoriza }}
-        style={estilos.autorizacao}
-      >
-        <View style={[estilos.caixa, f.autoriza && { backgroundColor: cores.tinta }]}>
-          {f.autoriza && <Texto style={estilos.marca}>✓</Texto>}
-        </View>
-        <Texto style={{ flex: 1, fontSize: 14, lineHeight: 20 }}>
-          Autorizo publicar no mapa o nome, os produtos, o local de venda e os contatos acima. Posso
-          pedir para sair do mapa quando quiser.
-        </Texto>
-      </Pressable>
+      <Marcar marcado={f.autoriza} onMudar={f.setAutoriza}>
+        Autorizo publicar no mapa o nome, os produtos, o local de venda e os contatos acima. Posso
+        pedir para sair do mapa quando quiser.
+      </Marcar>
 
       {f.aviso && <Aviso>{f.aviso}</Aviso>}
 
@@ -144,11 +131,105 @@ function Formulario({ f }: { f: ReturnType<typeof usePedidoProdutor> }) {
         onPress={() => void f.enviar()}
         desabilitado={!f.pronto || f.enviando}
       />
-      <Texto variante="legenda">
-        Endereço de casa não é publicado: no mapa aparece o local de venda ou uma posição
-        aproximada, como o produtor preferir.
-      </Texto>
     </>
+  );
+}
+
+const TIPOS = Object.keys(TIPO_LOCAL) as ProducerPlace['tipo'][];
+
+const EXEMPLO_NOME: Record<ProducerPlace['tipo'], string> = {
+  feira: 'Ex.: Feira do Centro',
+  loja: 'Ex.: Empório da Vila',
+  propriedade: 'Ex.: Sítio Boa Vista',
+};
+
+/** Onde vende: o tipo de local, o nome, a cidade e o ponto no mapa (vira o pino do produtor). */
+function OndeVende({ f }: { f: ReturnType<typeof usePedidoProdutor> }) {
+  const { tipo, setTipo, posicao, setPosicao, aproximada, setAproximada } = f.local;
+  return (
+    <>
+      <View style={{ gap: 8 }}>
+        <Texto variante="apoio" style={estilos.rotulo}>
+          Onde vende
+        </Texto>
+        <View style={estilos.categorias}>
+          {TIPOS.map((t) => (
+            <Opcao key={t} titulo={TIPO_LOCAL[t]} ativa={tipo === t} onPress={() => setTipo(t)} />
+          ))}
+        </View>
+      </View>
+      <CampoTexto
+        rotulo="Nome do local (opcional)"
+        placeholder={EXEMPLO_NOME[tipo ?? 'feira']}
+        value={f.campos.nomeLocal}
+        onChangeText={f.set.setNomeLocal}
+        maxLength={120}
+      />
+      <CampoTexto
+        rotulo="Cidade"
+        placeholder="Ex.: Jaraguá do Sul"
+        value={f.campos.cidade}
+        onChangeText={f.set.setCidade}
+        maxLength={80}
+        textContentType="addressCity"
+      />
+      <EscolherLocal
+        valor={posicao}
+        onMudar={setPosicao}
+        categoria={f.categorias[0] ?? 'hortalicas'}
+      />
+      <Marcar marcado={aproximada} onMudar={setAproximada}>
+        Mostrar só a região (~1 km), não o ponto exato. Recomendado quando o local é a sua casa.
+      </Marcar>
+    </>
+  );
+}
+
+/** Caixa de marcar com o texto ao lado. */
+function Marcar({
+  marcado,
+  onMudar,
+  children,
+}: {
+  marcado: boolean;
+  onMudar: (v: boolean) => void;
+  children: ReactNode;
+}) {
+  return (
+    <Pressable
+      onPress={() => onMudar(!marcado)}
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked: marcado }}
+      style={estilos.autorizacao}
+    >
+      <View style={[estilos.caixa, marcado && { backgroundColor: cores.tinta }]}>
+        {marcado && <Texto style={estilos.marca}>✓</Texto>}
+      </View>
+      <Texto style={{ flex: 1, fontSize: 14, lineHeight: 20 }}>{children}</Texto>
+    </Pressable>
+  );
+}
+
+/** Opção de escolha única (tipo de local), no mesmo estilo das categorias. */
+function Opcao({
+  titulo,
+  ativa,
+  onPress,
+}: {
+  titulo: string;
+  ativa: boolean;
+  onPress: () => void;
+}) {
+  const cor = ativa ? cores.papel : cores.tinta;
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="radio"
+      accessibilityState={{ checked: ativa }}
+      style={[estilos.opcao, { backgroundColor: ativa ? cores.tinta : cores.papel }]}
+    >
+      <Texto style={[estilos.textoOpcao, { color: cor }]}>{titulo}</Texto>
+    </Pressable>
   );
 }
 

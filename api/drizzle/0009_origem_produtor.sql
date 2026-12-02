@@ -1,0 +1,1 @@
+ALTER TABLE "produtores" ADD COLUMN "origem" text DEFAULT 'arquivo' NOT NULL;

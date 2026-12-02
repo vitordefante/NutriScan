@@ -138,6 +138,11 @@ export const produtores = pgTable('produtores', {
   id: text('id').primaryKey(),
   /** O `Producer` como o app recebe. */
   dados: jsonb('dados').notNull(),
+  /**
+   * arquivo: veio do `produtores.local.json` (a importação substitui esses); pedido: criado ao
+   * aprovar um pedido do formulário (a importação não mexe).
+   */
+  origem: text('origem').notNull().default('arquivo'),
   atualizadoEm: timestamp('atualizado_em', { withTimezone: true }).notNull(),
 });
 

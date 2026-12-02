@@ -1,5 +1,7 @@
-import type { ProducerCategory } from '@nutriscan/shared';
-import { useState } from 'react';
+import type { ProducerCategory, ProducerPlace } from '@nutriscan/shared';
+import { useCallback, useState } from 'react';
+
+import type { Posicao } from '@/lib/localizacao';
 
 import { ErroApi } from '@/services/api';
 import { enviarPedido } from '@/services/api-produtores';
@@ -15,7 +17,12 @@ export function usePedidoProdutor() {
   const [nome, setNome] = useState('');
   const [categorias, setCategorias] = useState<ProducerCategory[]>([]);
   const [produtos, setProdutos] = useState('');
-  const [local, setLocal] = useState('');
+  // Onde vende: o tipo, o nome (opcional), a cidade e o ponto marcado no mapa.
+  const [tipoLocal, setTipoLocalBruto] = useState<ProducerPlace['tipo'] | null>(null);
+  const [nomeLocal, setNomeLocal] = useState('');
+  const [cidade, setCidade] = useState('');
+  const [posicao, setPosicaoBruta] = useState<Posicao | null>(null);
+  const [aproximada, setAproximada] = useState(false);
   const [whatsapp, setWhatsapp] = useState('');
   const [instagram, setInstagram] = useState('');
   const [mensagem, setMensagem] = useState('');
@@ -28,16 +35,27 @@ export function usePedidoProdutor() {
     nome.trim() !== '' &&
     categorias.length > 0 &&
     produtos.trim() !== '' &&
-    local.trim() !== '' &&
+    tipoLocal !== null &&
+    cidade.trim() !== '' &&
+    posicao !== null &&
     digitos(whatsapp).length >= 10 &&
     autoriza;
+
+  /** Na propriedade, a posição aproximada já vem marcada (é a casa do produtor). */
+  function setTipoLocal(tipo: ProducerPlace['tipo']) {
+    setTipoLocalBruto(tipo);
+    setAproximada(tipo === 'propriedade');
+  }
+
+  // Estável: o mapa chama a cada movimento e usa a função num efeito.
+  const setPosicao = useCallback((p: Posicao) => setPosicaoBruta(p), []);
 
   function alternarCategoria(c: ProducerCategory) {
     setCategorias((atual) => (atual.includes(c) ? atual.filter((x) => x !== c) : [...atual, c]));
   }
 
   async function enviar() {
-    if (!pronto || enviando) return;
+    if (!pronto || enviando || !tipoLocal || !posicao) return;
     setAviso(null);
     setEnviando(true);
     try {
@@ -45,7 +63,14 @@ export function usePedidoProdutor() {
         nome: nome.trim(),
         categorias,
         produtos: produtos.trim(),
-        local: local.trim(),
+        localVenda: {
+          tipo: tipoLocal,
+          ...(nomeLocal.trim() && { nome: nomeLocal.trim() }),
+          cidade: cidade.trim(),
+          latitude: posicao.latitude,
+          longitude: posicao.longitude,
+          precisao: aproximada ? 'aproximada' : 'exata',
+        },
         whatsapp: digitos(whatsapp),
         ...(instagram.trim() && { instagram: instagram.trim() }),
         ...(mensagem.trim() && { mensagem: mensagem.trim() }),
@@ -64,8 +89,16 @@ export function usePedidoProdutor() {
   }
 
   return {
-    campos: { nome, produtos, local, whatsapp, instagram, mensagem },
-    set: { setNome, setProdutos, setLocal, setWhatsapp, setInstagram, setMensagem },
+    campos: { nome, produtos, nomeLocal, cidade, whatsapp, instagram, mensagem },
+    set: { setNome, setProdutos, setNomeLocal, setCidade, setWhatsapp, setInstagram, setMensagem },
+    local: {
+      tipo: tipoLocal,
+      setTipo: setTipoLocal,
+      posicao,
+      setPosicao,
+      aproximada,
+      setAproximada,
+    },
     categorias,
     alternarCategoria,
     autoriza,

@@ -496,14 +496,25 @@ export type ProducersForProduct = {
   produtores: Producer[];
 };
 
+/** O local de venda do pedido: o pino que o produtor marcou no mapa do formulário. */
+export type ProducerRequestPlace = Pick<
+  ProducerPlace,
+  'tipo' | 'nome' | 'cidade' | 'latitude' | 'longitude' | 'precisao'
+>;
+
 /** Corpo de POST /produtores/pedidos ("Quero aparecer no mapa"). */
 export type ProducerRequest = {
   nome: string;
   categorias: ProducerCategory[];
   /** O que vende, em texto livre. */
   produtos: string;
-  /** Onde vende (feira, loja, cidade), em texto livre: o autor confere antes de aprovar. */
-  local: string;
+  /**
+   * Onde vende, com a posição marcada no mapa do formulário: aprovar o pedido já cria o produtor
+   * com esse local. Ausente nos pedidos de versões antigas do app, que só tinham `local`.
+   */
+  localVenda?: ProducerRequestPlace;
+  /** Versões antigas do app: onde vende em texto livre (sem posição, não dá para aprovar). */
+  local?: string;
   whatsapp: string;
   instagram?: string;
   mensagem?: string;
