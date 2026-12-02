@@ -16,7 +16,7 @@
     "produtores:pedidos": "tsx --env-file=.env src/scripts/pedidos-produtores.ts",
     "produtores:contas": "tsx --env-file=.env src/scripts/contas-produtores.ts",
     "produtores:itens": "tsx --env-file=.env src/scripts/itens-produtores.ts",
-    "producao:migrate": "ARQUIVO_ENV=.env.producao drizzle-kit migrate",
+    "producao:migrate": "node --env-file=.env.producao ../node_modules/drizzle-kit/bin.cjs migrate",
     "producao:pedidos": "tsx --env-file=.env.producao src/scripts/pedidos-produtores.ts",
     "producao:importar": "tsx --env-file=.env.producao src/scripts/importar-produtores.ts"
   },

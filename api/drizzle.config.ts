@@ -1,10 +1,10 @@
 import { defineConfig } from 'drizzle-kit';
 
-// Carrega o .env local quando existir (em produção as variáveis vêm do provedor).
-// `ARQUIVO_ENV=.env.producao` troca o arquivo: é assim que `npm run producao:migrate` aplica as
-// migrações no banco de produção a partir do Mac.
+// Carrega o .env local quando existir (em produção as variáveis vêm do provedor). Não
+// sobrescreve o que já está no ambiente: `npm run producao:migrate` passa a URL do Neon com
+// `node --env-file=.env.producao` (o drizzle-kit também lê o .env sozinho, antes deste arquivo).
 try {
-  process.loadEnvFile(process.env.ARQUIVO_ENV ?? '.env');
+  process.loadEnvFile();
 } catch {
   // sem .env: segue com as variáveis do ambiente
 }
@@ -16,6 +16,9 @@ const soGeraMigracao = process.argv.includes('generate');
 if (!soGeraMigracao && !process.env.DATABASE_URL) {
   throw new Error('DATABASE_URL não definida');
 }
+
+// Mostra em qual banco o comando vai mexer (só o servidor, sem usuário nem senha).
+if (!soGeraMigracao) console.log(`Banco: ${new URL(process.env.DATABASE_URL!).hostname}`);
 
 export default defineConfig({
   dialect: 'postgresql',
