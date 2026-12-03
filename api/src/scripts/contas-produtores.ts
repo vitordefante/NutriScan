@@ -11,6 +11,7 @@ import { criarRepositorioContaProdutorPg } from '../modules/conta-produtor/conta
 import {
   gerarCodigo,
   hashDoCodigo,
+  mensagemDeConvite,
   VALIDADE_CONVITE_DIAS,
 } from '../modules/conta-produtor/convite.js';
 
@@ -39,12 +40,7 @@ try {
         `Código: ${codigo}  (vale até ${expira.toLocaleDateString('pt-BR')}; um novo código anula o anterior)\n`,
       );
       console.log('Mensagem para mandar pelo WhatsApp:\n');
-      console.log(
-        `Oi! Agora você pode cuidar do seu catálogo no NutriScan pelo celular: no app, abra ` +
-          `Perfil, entre ou crie uma conta e toque em "Sou produtor". Digite o código ${codigo}. ` +
-          `Ele vale por ${VALIDADE_CONVITE_DIAS} dias e só pode ser usado uma vez. Mudanças de ` +
-          `preço aparecem na hora; itens novos aparecem depois que eu conferir.`,
-      );
+      console.log(`Oi! ${mensagemDeConvite(codigo)}`);
     }
   } else if (acao === 'desligar') {
     const ok = await repo.desvincular(produtorId!);

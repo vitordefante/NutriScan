@@ -20,9 +20,12 @@ export function produtoresDoProduto(
   return chamarApi(`/produtos/${barcode}/produtores`, { signal });
 }
 
-/** POST /produtores/pedidos — "Quero aparecer no mapa". Erros: dados_invalidos, muitas_tentativas. */
-export function enviarPedido(pedido: ProducerRequest): Promise<{ id: string }> {
-  return chamarApi('/produtores/pedidos', { metodo: 'POST', corpo: pedido });
+/**
+ * POST /produtores/pedidos — "Quero aparecer no mapa". Com o token (logado), a aprovação já liga
+ * a conta ao produtor. Erros: dados_invalidos, muitas_tentativas.
+ */
+export function enviarPedido(pedido: ProducerRequest, token?: string): Promise<{ id: string }> {
+  return chamarApi('/produtores/pedidos', { metodo: 'POST', corpo: pedido, token });
 }
 
 /** GET /produtores/fotos/:id — a foto não muda (o id é o hash), então o app guarda em cache. */

@@ -17,6 +17,8 @@ declare module 'fastify' {
     exigirConta: (request: FastifyRequest, reply: FastifyReply) => Promise<void>;
     /** Token de login para o usuário (vale 30 dias). */
     gerarToken: (usuarioId: string) => string;
+    /** Rotas abertas que aproveitam o login quando há: o id do usuário, ou null (sem erro). */
+    contaOpcional: (request: FastifyRequest) => Promise<string | null>;
   }
 }
 
@@ -35,6 +37,16 @@ export function registrarAutenticacao(
   app.register(fastifyJwt, { secret: segredo, sign: { expiresIn: VALIDADE_TOKEN } });
 
   app.decorate('gerarToken', (usuarioId: string) => app.jwt.sign({ sub: usuarioId }));
+
+  app.decorate('contaOpcional', async (request: FastifyRequest) => {
+    if (!request.headers.authorization) return null;
+    try {
+      await request.jwtVerify();
+      return (await usuarioExiste(request.user.sub)) ? request.user.sub : null;
+    } catch {
+      return null;
+    }
+  });
 
   app.decorate('exigirConta', async (request: FastifyRequest, reply: FastifyReply) => {
     try {

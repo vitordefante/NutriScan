@@ -2,6 +2,7 @@ import type { ProducerCategory, ProducerPlace } from '@nutriscan/shared';
 import { useCallback, useState } from 'react';
 
 import type { Posicao } from '@/lib/localizacao';
+import { useSessao } from '@/lib/sessao';
 
 import { ErroApi } from '@/services/api';
 import { enviarPedido } from '@/services/api-produtores';
@@ -14,6 +15,9 @@ const digitos = (s: string) => s.replace(/\D/g, '');
 
 /** Formulário "Quero aparecer no mapa". */
 export function usePedidoProdutor() {
+  // Logado: a conta vai junto e, quando o pedido for aprovado, já cuida do catálogo.
+  const sessao = useSessao();
+  const conta = sessao.status === 'conectado' ? sessao : null;
   const [nome, setNome] = useState('');
   const [categorias, setCategorias] = useState<ProducerCategory[]>([]);
   const [produtos, setProdutos] = useState('');
@@ -59,23 +63,26 @@ export function usePedidoProdutor() {
     setAviso(null);
     setEnviando(true);
     try {
-      await enviarPedido({
-        nome: nome.trim(),
-        categorias,
-        produtos: produtos.trim(),
-        localVenda: {
-          tipo: tipoLocal,
-          ...(nomeLocal.trim() && { nome: nomeLocal.trim() }),
-          cidade: cidade.trim(),
-          latitude: posicao.latitude,
-          longitude: posicao.longitude,
-          precisao: aproximada ? 'aproximada' : 'exata',
+      await enviarPedido(
+        {
+          nome: nome.trim(),
+          categorias,
+          produtos: produtos.trim(),
+          localVenda: {
+            tipo: tipoLocal,
+            ...(nomeLocal.trim() && { nome: nomeLocal.trim() }),
+            cidade: cidade.trim(),
+            latitude: posicao.latitude,
+            longitude: posicao.longitude,
+            precisao: aproximada ? 'aproximada' : 'exata',
+          },
+          whatsapp: digitos(whatsapp),
+          ...(instagram.trim() && { instagram: instagram.trim() }),
+          ...(mensagem.trim() && { mensagem: mensagem.trim() }),
+          autorizaPublicar: true,
         },
-        whatsapp: digitos(whatsapp),
-        ...(instagram.trim() && { instagram: instagram.trim() }),
-        ...(mensagem.trim() && { mensagem: mensagem.trim() }),
-        autorizaPublicar: true,
-      });
+        conta?.token,
+      );
       setEnviado(true);
     } catch (err) {
       setAviso(
@@ -99,6 +106,8 @@ export function usePedidoProdutor() {
       aproximada,
       setAproximada,
     },
+    /** E-mail da conta logada (o pedido vai ligado a ela), ou null. */
+    emailDaConta: conta?.usuario.email ?? null,
     categorias,
     alternarCategoria,
     autoriza,

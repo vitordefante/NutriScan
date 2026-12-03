@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 
-import type { Producer, ProductResult } from '@nutriscan/shared';
+import type { AuthResult, Producer, ProductResult } from '@nutriscan/shared';
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 
@@ -338,6 +338,40 @@ describe('rotas de produtores', () => {
 
     expect(r.statusCode).toBe(201);
     expect(produtores.pedidos).toEqual([{ ...pedido, whatsapp: '5547900000000' }]);
+    expect(produtores.contasDosPedidos).toEqual([null]);
+  });
+
+  it('pedido enviado com login guarda a conta (para ligar ao produtor na aprovação)', async () => {
+    const produtores = produtoresEmMemoria();
+    const app = buildApp(depsDeTeste({ produtores }));
+    const conta = await app.inject({
+      method: 'POST',
+      url: '/contas',
+      payload: { email: 'sitio@exemplo.com', senha: 'senha-forte-123' },
+    });
+    const { token, usuario } = conta.json<AuthResult>();
+
+    const r = await app.inject({
+      method: 'POST',
+      url: '/produtores/pedidos',
+      payload: pedido,
+      headers: { authorization: `Bearer ${token}` },
+    });
+    expect(r.statusCode).toBe(201);
+    expect(produtores.contasDosPedidos).toEqual([usuario.id]);
+  });
+
+  it('token inválido não barra o pedido: vai sem conta', async () => {
+    const produtores = produtoresEmMemoria();
+    const app = buildApp(depsDeTeste({ produtores }));
+    const r = await app.inject({
+      method: 'POST',
+      url: '/produtores/pedidos',
+      payload: pedido,
+      headers: { authorization: 'Bearer token-falso' },
+    });
+    expect(r.statusCode).toBe(201);
+    expect(produtores.contasDosPedidos).toEqual([null]);
   });
 
   it('pedido sem a autorização ou sem categoria: 400', async () => {

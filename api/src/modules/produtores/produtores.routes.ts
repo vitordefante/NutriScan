@@ -72,13 +72,17 @@ export const produtoresRoutes: FastifyPluginAsync<ProdutoresDeps> = async (
     return produtor;
   });
 
-  /** "Quero aparecer no mapa": vira um pedido pendente, que o autor confere antes de publicar. */
+  /**
+   * "Quero aparecer no mapa": vira um pedido pendente, que o autor confere antes de publicar. Se
+   * o produtor estiver logado, a conta vai junto: aprovar o pedido já liga a conta ao produtor.
+   */
   app.post('/produtores/pedidos', { config: LIMITE_PEDIDOS }, async (request, reply) => {
     const corpo = pedidoSchema.safeParse(request.body);
     if (!corpo.success) {
       return reply.code(400).send(erro('dados_invalidos', mensagemDoPedido(corpo.error.issues)));
     }
-    const id = await produtores.criarPedido(corpo.data);
+    // Sem conta também vale; com conta, ela fica guardada para cuidar do catálogo depois.
+    const id = await produtores.criarPedido(corpo.data, await app.contaOpcional(request));
     return reply.code(201).send({ id });
   });
 

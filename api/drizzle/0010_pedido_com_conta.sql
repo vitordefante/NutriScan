@@ -1,0 +1,2 @@
+ALTER TABLE "pedidos_produtor" ADD COLUMN "usuario_id" uuid;--> statement-breakpoint
+ALTER TABLE "pedidos_produtor" ADD CONSTRAINT "pedidos_produtor_usuario_id_usuarios_id_fk" FOREIGN KEY ("usuario_id") REFERENCES "public"."usuarios"("id") ON DELETE set null ON UPDATE no action;

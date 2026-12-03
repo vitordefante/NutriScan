@@ -204,7 +204,8 @@ login à parte: é uma conta comum do app, ligada ao produtor do mapa por um có
 ### Ligar a conta
 
 1. O produtor precisa estar no mapa (importado).
-2. `npm run produtores:contas -- convite <id-do-produtor>` — gera um código (ex.: `K7M2-QX9P`)
+2. `npm run producao:contas -- convite <id-do-produtor>` (em produção; `produtores:contas` no
+   banco local) — gera um código (ex.: `K7M2-QX9P`)
    e a mensagem pronta para o WhatsApp. Vale 7 dias e uma vez só; um código novo anula o
    anterior. O banco guarda só o hash do código.
 3. No app, o produtor entra (ou cria a conta) no Perfil → "Sou produtor e tenho um código".
@@ -230,10 +231,13 @@ aprovação: só o próprio produtor as vê.
 ### Aprovar os itens
 
 ```bash
-npm run produtores:itens                              # o que está em análise
-npm run produtores:itens -- aprovar <id>              # publica
-npm run produtores:itens -- recusar <id> "motivo"     # o produtor vê o motivo no app
+npm run producao:itens                                # um item por vez: [a]provar, [r]ecusar (pede o motivo) ou [p]ular
+npm run producao:itens -- listar                      # só lista
+npm run producao:itens -- aprovar <id>                # publica
+npm run producao:itens -- recusar <id> "motivo"       # o produtor vê o motivo no app
 ```
+
+(`produtores:itens` faz o mesmo no banco local.)
 
 A lista mostra o produtor, se é item novo ou mudança (com o antes e o depois) e o preço; as
 fotos em análise são salvas em `api/data/revisao/` (fora do Git) para você abrir. O que
@@ -287,3 +291,5 @@ Os comandos `producao:*` fazem o mesmo que os locais, mas no banco do Neon, lend
   banco).
 - `npm run producao:pedidos` — pedidos do formulário.
 - `npm run producao:importar` — importa o `produtores.local.json`.
+- `npm run producao:contas` — convites e contas de produtor.
+- `npm run producao:itens` — itens do catálogo enviados pelo app.
