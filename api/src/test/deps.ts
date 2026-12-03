@@ -93,15 +93,18 @@ export function registrosEmMemoria(): RepositorioRegistros {
 export function produtoresEmMemoria(
   lista: Producer[] = [],
   fotos: ReadonlyMap<string, Buffer> = new Map(),
-): RepositorioProdutores & { pedidos: ProducerRequest[] } {
+): RepositorioProdutores & { pedidos: ProducerRequest[]; contasDosPedidos: (string | null)[] } {
   const pedidos: ProducerRequest[] = [];
+  const contasDosPedidos: (string | null)[] = [];
   return {
     pedidos,
+    contasDosPedidos,
     foto: async (id) => fotos.get(id) ?? null,
     listar: async () => [...lista].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')),
     buscar: async (id) => lista.find((p) => p.id === id) ?? null,
-    async criarPedido(pedido) {
+    async criarPedido(pedido, usuarioId) {
       pedidos.push(pedido);
+      contasDosPedidos.push(usuarioId);
       return `20000000-0000-4000-8000-${String(pedidos.length).padStart(12, '0')}`;
     },
   };

@@ -20,14 +20,30 @@ export type RepositorioProdutores = {
   buscar: (id: string) => Promise<Producer | null>;
   /** O JPEG de uma foto publicada, ou null. */
   foto: (id: string) => Promise<Buffer | null>;
-  /** Grava um pedido pendente e devolve o id. */
-  criarPedido: (pedido: ProducerRequest) => Promise<string>;
+  /** Grava um pedido pendente (com a conta que enviou, se estava logada) e devolve o id. */
+  criarPedido: (pedido: ProducerRequest, usuarioId: string | null) => Promise<string>;
 };
 
-export type Pedido = { id: string; dados: ProducerRequest; status: string; criadoEm: Date };
+export type Pedido = {
+  id: string;
+  dados: ProducerRequest;
+  status: string;
+  criadoEm: Date;
+  /** A conta que enviou, se estava logada. */
+  usuarioId: string | null;
+};
 
 export type ResultadoAprovacao =
-  { ok: true; produtor: Producer } | { ok: false; motivo: 'nao_encontrado' | 'sem_local' };
+  | {
+      ok: true;
+      produtor: Producer;
+      /**
+       * ligada: o pedido veio de uma conta logada, que agora cuida do catálogo; outro_produtor:
+       * a conta já cuida de outro produtor (uma conta, um produtor); sem_conta: enviado sem login.
+       */
+      conta: 'ligada' | 'outro_produtor' | 'sem_conta';
+    }
+  | { ok: false; motivo: 'nao_encontrado' | 'sem_local' };
 
 /** O que os scripts do autor usam (importar, aprovar e recusar pedidos). */
 export type AdminProdutores = {
@@ -107,10 +123,10 @@ export function criarRepositorioProdutoresPg(
       return linha?.bytes ?? null;
     },
 
-    async criarPedido(pedido) {
+    async criarPedido(pedido, usuarioId) {
       const [linha] = await db
         .insert(pedidosProdutor)
-        .values({ dados: pedido, criadoEm: new Date() })
+        .values({ dados: pedido, usuarioId, criadoEm: new Date() })
         .returning({ id: pedidosProdutor.id });
       return linha!.id;
     },
@@ -224,7 +240,18 @@ export function criarRepositorioProdutoresPg(
           .update(pedidosProdutor)
           .set({ status: 'aprovado' })
           .where(eq(pedidosProdutor.id, id));
-        return { ok: true, produtor };
+
+        // Quem pediu estando logado já sai daqui cuidando do catálogo, sem código de convite.
+        if (!pedido.usuarioId) return { ok: true, produtor, conta: 'sem_conta' };
+        const [jaProdutor] = await tx
+          .select()
+          .from(contasProdutor)
+          .where(eq(contasProdutor.usuarioId, pedido.usuarioId));
+        if (jaProdutor) return { ok: true, produtor, conta: 'outro_produtor' };
+        await tx
+          .insert(contasProdutor)
+          .values({ usuarioId: pedido.usuarioId, produtorId: produtor.id, criadoEm: new Date() });
+        return { ok: true, produtor, conta: 'ligada' };
       });
     },
 

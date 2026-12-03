@@ -10,7 +10,17 @@
  */
 import { createInterface } from 'node:readline/promises';
 
+import type { Producer } from '@nutriscan/shared';
+
 import { createDb } from '../db/client.js';
+import { criarRepositorioContaProdutorPg } from '../modules/conta-produtor/conta-produtor.repository.js';
+import {
+  gerarCodigo,
+  hashDoCodigo,
+  linkWhatsapp,
+  mensagemDeConvite,
+  VALIDADE_CONVITE_DIAS,
+} from '../modules/conta-produtor/convite.js';
 import {
   criarRepositorioProdutoresPg,
   type Pedido,
@@ -33,8 +43,9 @@ if (acao && (!ACOES.includes(acao) || (['aprovar', 'recusar'].includes(acao) && 
 
 const banco = createDb(url, { onConnectionError: (err) => console.error(err) });
 const repo = criarRepositorioProdutoresPg(banco.db);
+const contas = criarRepositorioContaProdutorPg(banco.db);
 
-function mostrar({ id, dados: d, criadoEm }: Pedido) {
+function mostrar({ id, dados: d, criadoEm, usuarioId }: Pedido) {
   console.log(`\n${d.nome}  (enviado em ${criadoEm.toLocaleString('pt-BR')})`);
   console.log(`  Categorias: ${d.categorias.join(', ')}`);
   console.log(`  Vende: ${d.produtos}`);
@@ -48,12 +59,52 @@ function mostrar({ id, dados: d, criadoEm }: Pedido) {
   }
   console.log(`  WhatsApp: ${d.whatsapp}${d.instagram ? `  Instagram: @${d.instagram}` : ''}`);
   if (d.mensagem) console.log(`  Mensagem: ${d.mensagem}`);
+  console.log(
+    usuarioId
+      ? '  Conta: enviado com login (ao aprovar, essa conta cuida do catálogo)'
+      : '  Conta: enviado sem login (ao aprovar, sai um código de convite)',
+  );
   console.log(`  id: ${id}`);
 }
 
-function relatarAprovacao(r: ResultadoAprovacao) {
+/**
+ * Depois de aprovar: o link do WhatsApp com a mensagem para o produtor. Se ele pediu logado, a
+ * conta já cuida do catálogo; senão, vai junto um código de convite (gerado aqui, sem comando à
+ * parte).
+ */
+async function avisarProdutor(
+  produtor: Producer,
+  conta: 'ligada' | 'outro_produtor' | 'sem_conta',
+) {
+  const whatsapp = produtor.contato.whatsapp;
+  let mensagem = `Oi! O ${produtor.nome} já está no mapa do NutriScan.`;
+  if (conta === 'ligada') {
+    console.log('A conta que enviou o pedido já cuida do catálogo (Perfil → Meu catálogo).');
+    mensagem +=
+      ' Para cadastrar seus produtos, abra Perfil → Meu catálogo, com a mesma conta que ' +
+      'você usou para pedir.';
+  } else {
+    if (conta === 'outro_produtor') {
+      console.log('A conta que enviou o pedido já cuida de outro produtor: vai um código novo.');
+    }
+    const codigo = gerarCodigo();
+    const expira = new Date(Date.now() + VALIDADE_CONVITE_DIAS * 24 * 60 * 60 * 1000);
+    await contas.criarConvite(produtor.id, hashDoCodigo(codigo), expira);
+    console.log(`Código de convite: ${codigo} (vale até ${expira.toLocaleDateString('pt-BR')}).`);
+    mensagem += ` ${mensagemDeConvite(codigo)}`;
+  }
+  if (whatsapp) {
+    console.log(`\nAvise o produtor (abre o WhatsApp com a mensagem pronta):`);
+    console.log(linkWhatsapp(whatsapp, mensagem));
+  } else {
+    console.log(`\nMensagem para o produtor:\n${mensagem}`);
+  }
+}
+
+async function relatarAprovacao(r: ResultadoAprovacao) {
   if (r.ok) {
     console.log(`Aprovado: "${r.produtor.nome}" já está no mapa (id ${r.produtor.id}).`);
+    await avisarProdutor(r.produtor, r.conta);
   } else if (r.motivo === 'sem_local') {
     console.log(
       'Esse pedido não tem o ponto no mapa (foi enviado por uma versão antiga do app). ' +
@@ -73,7 +124,7 @@ async function conferirUmPorUm(pendentes: Pedido[]) {
       mostrar(pedido);
       const r = (await rl.question('\n[a]provar, [r]ecusar ou [p]ular? ')).trim().toLowerCase();
       if (r === 'a') {
-        relatarAprovacao(await repo.aprovarPedido(pedido.id));
+        await relatarAprovacao(await repo.aprovarPedido(pedido.id));
       } else if (r === 'r') {
         const certeza = await rl.question('Recusar apaga o pedido. Confirma? [s/n] ');
         if (certeza.trim().toLowerCase() === 's') {
@@ -91,7 +142,7 @@ async function conferirUmPorUm(pendentes: Pedido[]) {
 
 try {
   if (acao === 'aprovar') {
-    process.exitCode = relatarAprovacao(await repo.aprovarPedido(id!)) ? 0 : 1;
+    process.exitCode = (await relatarAprovacao(await repo.aprovarPedido(id!))) ? 0 : 1;
   } else if (acao === 'recusar') {
     const ok = await repo.recusarPedido(id!);
     console.log(ok ? 'Pedido recusado e apagado.' : 'Pedido não encontrado.');

@@ -153,6 +153,11 @@ export const pedidosProdutor = pgTable('pedidos_produtor', {
   dados: jsonb('dados').notNull(),
   /** pendente | aprovado (recusado = apagado). */
   status: text('status').notNull().default('pendente'),
+  /**
+   * A conta que enviou o pedido, se estava logada: ao aprovar, ela já fica ligada ao produtor
+   * (cuida do catálogo sem precisar de código de convite).
+   */
+  usuarioId: uuid('usuario_id').references(() => usuarios.id, { onDelete: 'set null' }),
   criadoEm: timestamp('criado_em', { withTimezone: true }).notNull(),
 });
 

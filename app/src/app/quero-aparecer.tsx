@@ -35,6 +35,11 @@ export default function TelaQueroAparecer() {
                 Obrigado! Antes de aparecer no mapa, o pedido é conferido (por visita ou pelo
                 WhatsApp informado). Nada é publicado sem essa conferência.
               </Texto>
+              <Texto>
+                {f.emailDaConta
+                  ? 'Depois da aprovação, cadastre seus produtos em Perfil → Meu catálogo, com esta mesma conta.'
+                  : 'Depois da aprovação, você recebe pelo WhatsApp um código para cadastrar seus produtos no app.'}
+              </Texto>
               <Botao titulo="Voltar ao mapa" onPress={() => router.back()} />
             </>
           ) : (
@@ -52,10 +57,11 @@ function Formulario({ f }: { f: ReturnType<typeof usePedidoProdutor> }) {
       <View style={{ gap: 8 }}>
         <Texto variante="titulo">Venda direto para quem está perto</Texto>
         <Texto variante="apoio">
-          O mapa mostra produtores rurais da região. Preencha e o pedido vai para conferência: não
-          precisa de conta.
+          O mapa mostra produtores rurais da região. Preencha e o pedido vai para conferência.
         </Texto>
       </View>
+
+      <ContaDoPedido email={f.emailDaConta} />
 
       <CampoTexto
         rotulo="Nome do sítio, marca ou produtor"
@@ -185,6 +191,32 @@ function OndeVende({ f }: { f: ReturnType<typeof usePedidoProdutor> }) {
   );
 }
 
+/**
+ * Com conta, o pedido vai ligado a ela: depois da aprovação, o produtor cadastra os produtos sem
+ * código de convite. Sem conta, o convite chega pelo WhatsApp.
+ */
+function ContaDoPedido({ email }: { email: string | null }) {
+  if (email) {
+    return (
+      <Texto variante="apoio">
+        Você está na conta <Texto style={estilos.destaque}>{email}</Texto>. Quando o pedido for
+        aprovado, é por ela que você vai cadastrar seus produtos.
+      </Texto>
+    );
+  }
+  return (
+    <View style={{ gap: 6 }}>
+      <Texto variante="apoio">
+        Não precisa de conta. Com conta, depois da aprovação você já cadastra seus produtos (foto e
+        preço) por ela; sem conta, recebe um código pelo WhatsApp.
+      </Texto>
+      <Pressable onPress={() => router.push('/perfil')} accessibilityRole="link" hitSlop={8}>
+        <Texto style={estilos.link}>Entrar ou criar conta</Texto>
+      </Pressable>
+    </View>
+  );
+}
+
 /** Caixa de marcar com o texto ao lado. */
 function Marcar({
   marcado,
@@ -280,5 +312,7 @@ const estilos = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  destaque: { fontFamily: fontes.textoMedio, color: cores.tinta },
+  link: { fontFamily: fontes.textoNegrito, fontSize: 14, textDecorationLine: 'underline' },
   marca: { color: cores.papel, fontFamily: fontes.textoNegrito, fontSize: 16, lineHeight: 18 },
 });
