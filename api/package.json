@@ -18,7 +18,9 @@
     "produtores:itens": "tsx --env-file=.env src/scripts/itens-produtores.ts",
     "producao:migrate": "node --env-file=.env.producao ../node_modules/drizzle-kit/bin.cjs migrate",
     "producao:pedidos": "tsx --env-file=.env.producao src/scripts/pedidos-produtores.ts",
-    "producao:importar": "tsx --env-file=.env.producao src/scripts/importar-produtores.ts"
+    "producao:importar": "tsx --env-file=.env.producao src/scripts/importar-produtores.ts",
+    "producao:contas": "tsx --env-file=.env.producao src/scripts/contas-produtores.ts",
+    "producao:itens": "tsx --env-file=.env.producao src/scripts/itens-produtores.ts"
   },
   "dependencies": {
     "@fastify/jwt": "^10.2.7",

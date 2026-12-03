@@ -21,7 +21,9 @@
     "produtores:itens": "npm run produtores:itens -w @nutriscan/api --",
     "producao:migrate": "npm run producao:migrate -w @nutriscan/api",
     "producao:pedidos": "npm run producao:pedidos -w @nutriscan/api --",
-    "producao:importar": "npm run producao:importar -w @nutriscan/api --"
+    "producao:importar": "npm run producao:importar -w @nutriscan/api --",
+    "producao:contas": "npm run producao:contas -w @nutriscan/api --",
+    "producao:itens": "npm run producao:itens -w @nutriscan/api --"
   },
   "devDependencies": {
     "prettier": "^3.9.10"
